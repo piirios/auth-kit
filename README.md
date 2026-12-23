@@ -7,12 +7,12 @@ Faite pour un serveur personnel, où Traefik et Rauthy gèrent la connexion deva
 ## Installer
 
 ```toml
-auth-kit = { git = "https://github.com/piirios/auth-kit", tag = "v0.1.0" }
+auth-kit = { git = "https://github.com/piirios/auth-kit", rev = "IDENTIFIANT_DU_COMMIT" }
 ```
 
 Il faut axum 0.8 et, avec la base, sqlx 0.8. Sans base : `default-features = false`.
 
-Pour prendre une nouvelle version, changer `tag`. Ne jamais déplacer une étiquette publiée : en créer une autre.
+`rev` fige la version : prendre l'identifiant du dernier [commit](https://github.com/piirios/auth-kit/commits/master), et le changer pour mettre à jour.
 
 > **Attention.** `User` croit les en-têtes `X-Forwarded-User…`. L'app ne doit être joignable qu'à travers un proxy qui les efface chez les visiteurs.
 
