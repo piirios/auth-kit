@@ -21,11 +21,11 @@ use tokio::sync::Mutex;
 
 use crate::User;
 
-/// Les programmes de Claude : claude.ai avec ses applications, puis Claude Code.
-pub const CLAUDE: &[&str] = &[
-    "https://claude.ai/oauth/mcp-oauth-client-metadata",
-    "https://claude.ai/oauth/claude-code-client-metadata",
-];
+/// claude.ai et ses applications. Les connecteurs ajoutés là servent aussi dans Claude Code.
+pub const CLAUDE: &str = "https://claude.ai/oauth/mcp-oauth-client-metadata";
+/// Claude Code relié en direct. Le jeton arrive sur `localhost` : un autre programme du même
+/// ordinateur peut donc se faire passer pour lui.
+pub const CLAUDE_CODE: &str = "https://claude.ai/oauth/claude-code-client-metadata";
 
 /// Au-delà, les clés sont relues, pour oublier celles que Rauthy a retirées.
 const KEYS_AGE: Duration = Duration::from_secs(3600);
@@ -271,7 +271,7 @@ mod tests {
 
     fn claims(issuer: &str) -> Value {
         json!({
-            "iss": issuer, "aud": [CLAUDE[0], RESOURCE], "sub": "u1", "azp": CLAUDE[0], "typ": "Bearer",
+            "iss": issuer, "aud": [CLAUDE, RESOURCE], "sub": "u1", "azp": CLAUDE, "typ": "Bearer",
             "nbf": now() - 5, "exp": now() + 600, "email": "chloé@exemple.fr", "groups": ["famille"],
         })
     }
@@ -287,7 +287,7 @@ mod tests {
         let routes = Router::new()
             .route("/mcp", get(async |user: User| Json(user)))
             .route_layer(from_extractor::<User>());
-        Tokens::new(RESOURCE, issuer, CLAUDE).unwrap().protect(routes)
+        Tokens::new(RESOURCE, issuer, &[CLAUDE]).unwrap().protect(routes)
     }
 
     async fn call(app: &Router, path: &str, header: Option<(&str, &str)>) -> (StatusCode, HeaderMap, Value) {
@@ -340,9 +340,10 @@ mod tests {
         let app = app(&issuer);
         for (name, value) in [
             ("aud", json!("https://autre.exemple.fr/mcp")),
-            ("aud", json!(CLAUDE[0])),
+            ("aud", json!(CLAUDE)),
             ("iss", json!("https://pirate.exemple.com/")),
             ("azp", json!("https://pirate.exemple.com/client.json")),
+            ("azp", json!(CLAUDE_CODE)),
             ("typ", json!("DPoP")),
             ("exp", json!(now() - 120)),
             ("nbf", json!(now() + 120)),
@@ -384,8 +385,8 @@ mod tests {
 
     #[test]
     fn settings_are_checked() {
-        assert!(Tokens::new("/mcp", "https://a.fr/", CLAUDE).is_err());
-        assert!(Tokens::new("https://a.fr/mcp?x=1", "https://a.fr/", CLAUDE).is_err());
+        assert!(Tokens::new("/mcp", "https://a.fr/", &[CLAUDE]).is_err());
+        assert!(Tokens::new("https://a.fr/mcp?x=1", "https://a.fr/", &[CLAUDE]).is_err());
         assert!(Tokens::new(RESOURCE, "https://a.fr/", &[]).is_err());
     }
 }

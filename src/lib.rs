@@ -15,4 +15,4 @@ pub use metrics;
 pub use secret::secret;
 pub use server::Server;
 #[cfg(feature = "tokens")]
-pub use tokens::{CLAUDE, Tokens};
+pub use tokens::{CLAUDE, CLAUDE_CODE, Tokens};

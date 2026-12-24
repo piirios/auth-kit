@@ -55,14 +55,14 @@ Un programme ne passe pas la page de connexion. Il obtient un jeton auprès de R
 
 ```rust
 let mcp = Router::new().route("/mcp", post(answer)).route_layer(from_extractor::<User>());
-let mcp = Tokens::new("https://app.exemple.fr/mcp", "https://auth.exemple.fr/auth/v1/", CLAUDE)?.protect(mcp);
+let mcp = Tokens::new("https://app.exemple.fr/mcp", "https://auth.exemple.fr/auth/v1/", &[CLAUDE])?.protect(mcp);
 let app = app.merge(mcp);
 ```
 
 `User` marche alors comme ailleurs. Sans jeton valable, la réponse est 401 et dit où se connecter : Claude ouvre la page de connexion tout seul.
 
 - **Adresse protégée** (premier argument) : exactement celle que l'on donne à Claude. Un jeton fait pour une autre app est refusé.
-- **Programmes acceptés** (dernier argument) : `CLAUDE`, ou une liste d'identifiants. Rauthy donne un jeton à tout programme qui se présente. Sans cette liste, un site piégé pourrait en obtenir un en faisant cliquer un compte connecté.
+- **Programmes acceptés** (dernier argument) : `CLAUDE` pour claude.ai et ses applications, dont les connecteurs servent aussi dans Claude Code. `CLAUDE_CODE` ne sert qu'à le relier en direct : le jeton arrive alors sur `localhost`, où un autre programme du même ordinateur peut le demander à sa place. Rauthy donne un jeton à tout programme qui se présente. Sans cette liste, un site piégé pourrait en obtenir un en faisant cliquer un compte connecté.
 - Le compte connecté par le serveur et `DEV_USER` restent acceptés.
 - Si Rauthy ne répond pas et que ses clés ne sont pas encore connues, la réponse est 503.
 - Un compte désactivé garde son accès jusqu'à la fin de son jeton, trente minutes au plus par défaut.
