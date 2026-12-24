@@ -3,7 +3,7 @@ name = "auth-kit"
 description = "Ce que mes apps axum ont en commun : connexion, base, secrets, mesures, arrêt propre."
 version = "0.1.0"
 edition = "2024"
-rust-version = "1.85"
+rust-version = "1.88"
 license = "BSD-3-Clause"
 repository = "https://github.com/piirios/auth-kit"
 publish = false
@@ -11,13 +11,16 @@ publish = false
 [features]
 default = ["postgres"]
 postgres = ["dep:sqlx"]
+tokens = ["dep:jsonwebtoken", "dep:reqwest"]
 
 [dependencies]
 anyhow = "1"
 axum = "0.8"
+jsonwebtoken = { version = "12", default-features = false, features = ["rust_crypto"], optional = true }
 metrics = "0.25"
 metrics-exporter-prometheus = { version = "0.19", default-features = false }
 percent-encoding = "2"
+reqwest = { version = "0.12", default-features = false, features = ["json", "rustls-tls"], optional = true }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 # La même version que l'app, pour partager PgPool.
@@ -26,4 +29,6 @@ tokio = { version = "1", features = ["macros", "net", "rt", "signal", "time"] }
 tracing = "0.1"
 
 [dev-dependencies]
+jsonwebtoken = { version = "12", default-features = false, features = ["rust_crypto"] }
 tokio = { version = "1", features = ["rt-multi-thread"] }
+tower = { version = "0.5", features = ["util"] }

@@ -10,7 +10,7 @@ Faite pour un serveur personnel, où Traefik et Rauthy gèrent la connexion deva
 auth-kit = { git = "https://github.com/piirios/auth-kit", rev = "IDENTIFIANT_DU_COMMIT" }
 ```
 
-Il faut axum 0.8 et, avec la base, sqlx 0.8. Sans base : `default-features = false`.
+Il faut Rust 1.88, axum 0.8 et, avec la base, sqlx 0.8. Sans base : `default-features = false`.
 
 `rev` fige la version : prendre l'identifiant du dernier [commit](https://github.com/piirios/auth-kit/commits/master), et le changer pour mettre à jour.
 
@@ -48,6 +48,26 @@ async fn main() -> anyhow::Result<()> {
 L'identité vient des en-têtes `X-Forwarded-User…`, que le serveur remplit en mode `proxy` et efface partout ailleurs. En mode `app` ou `public`, personne n'est donc jamais connecté.
 
 **En local**, `DEV_USER=moi@exemple.fr` remplace la connexion, avec `DEV_GROUPS=admin,famille` si besoin. L'app refuse de démarrer si `DEV_USER` est défini là où `/run/secrets` existe, donc dans tout conteneur du serveur.
+
+## Jetons, pour Claude et les autres programmes
+
+Un programme ne passe pas la page de connexion. Il obtient un jeton auprès de Rauthy, au nom d'un compte, et l'envoie à chaque appel. Avec `features = ["tokens"]` :
+
+```rust
+let mcp = Router::new().route("/mcp", post(answer)).route_layer(from_extractor::<User>());
+let mcp = Tokens::new("https://app.exemple.fr/mcp", "https://auth.exemple.fr/auth/v1/", CLAUDE)?.protect(mcp);
+let app = app.merge(mcp);
+```
+
+`User` marche alors comme ailleurs. Sans jeton valable, la réponse est 401 et dit où se connecter : Claude ouvre la page de connexion tout seul.
+
+- **Adresse protégée** (premier argument) : exactement celle que l'on donne à Claude. Un jeton fait pour une autre app est refusé.
+- **Programmes acceptés** (dernier argument) : `CLAUDE`, ou une liste d'identifiants. Rauthy donne un jeton à tout programme qui se présente. Sans cette liste, un site piégé pourrait en obtenir un en faisant cliquer un compte connecté.
+- Le compte connecté par le serveur et `DEV_USER` restent acceptés.
+- Si Rauthy ne répond pas et que ses clés ne sont pas encore connues, la réponse est 503.
+- Un compte désactivé garde son accès jusqu'à la fin de son jeton, trente minutes au plus par défaut.
+
+Côté serveur, l'adresse doit être ouverte dans `deploy.toml` et déclarée dans Rauthy.
 
 ## Base
 

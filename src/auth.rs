@@ -92,6 +92,10 @@ impl<S: Send + Sync> FromRequestParts<S> for User {
     type Rejection = Denied;
 
     async fn from_request_parts(parts: &mut Parts, _: &S) -> Result<Self, Denied> {
+        // Posé par `Tokens`, donc par l'app elle-même : aucun visiteur ne peut l'écrire.
+        if let Some(user) = parts.extensions.get::<Self>() {
+            return Ok(user.clone());
+        }
         Self::from_headers(&parts.headers).or_else(|| dev_user().cloned()).ok_or(Denied::NoUser)
     }
 }
